@@ -1,0 +1,35 @@
+# Environment variables (never commit real secrets or local overrides)
+.env
+.env.*
+!.env.example
+
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Node.js & Vite build artifacts
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Logs & OS/Editor artifacts
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
