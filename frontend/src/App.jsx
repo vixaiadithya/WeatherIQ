@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import ErrorBoundary from './components/ErrorBoundary';
 import ToastBanner from './components/ToastBanner';
+import { usePersistentState } from './hooks/usePersistentState';
+import { useWeatherData } from './hooks/useWeatherData';
 import AboutPage from './pages/AboutPage';
 import HistoricalPage from './pages/HistoricalPage';
 import OverviewPage from './pages/OverviewPage';
@@ -34,35 +36,25 @@ const DEFAULT_LOCATION = {
   isPreciseLocation: false,
 };
 
-function getInitialTheme() {
-  try {
-    const saved = localStorage.getItem('weatheriq_theme');
-    if (saved === 'light' || saved === 'dark') return saved;
-  } catch {
-    // Ignore storage errors
-  }
-  return 'dark';
-}
-
-function getInitialUnit() {
-  try {
-    const saved = localStorage.getItem('weatheriq_unit');
-    if (saved === 'C' || saved === 'F') return saved;
-  } catch {
-    // Ignore storage errors
-  }
-  return 'C';
-}
-
 export default function App() {
   const [activeTab, setActiveTab] = useState('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [theme, setTheme] = useState(getInitialTheme);
-  const [tempUnit, setTempUnit] = useState(getInitialUnit);
+  const [theme, setTheme] = usePersistentState(
+    'weatheriq_theme',
+    'dark',
+    (v) => v === 'dark' || v === 'light'
+  );
+  const [tempUnit, setTempUnit] = usePersistentState(
+    'weatheriq_unit',
+    'C',
+    (v) => v === 'C' || v === 'F'
+  );
   const [activeLocation, setActiveLocation] = useState(DEFAULT_LOCATION);
   const [savedRecords, setSavedRecords] = useState([]);
   const [recordsRefreshSignal, setRecordsRefreshSignal] = useState(0);
   const [toast, setToast] = useState(null);
+
+  const overviewWeather = useWeatherData(activeLocation.latitude, activeLocation.longitude);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -71,29 +63,19 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
-    try {
-      localStorage.setItem('weatheriq_theme', theme);
-    } catch {
-      // Ignore storage errors
-    }
   }, [theme]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('weatheriq_unit', tempUnit);
-    } catch {
-      // Ignore storage errors
-    }
-  }, [tempUnit]);
 
   useEffect(() => {
     const controller = new AbortController();
     async function loadSavedPins() {
       try {
-        const data = await listWeatherRecords({ page: 1, page_size: 50 }, { signal: controller.signal });
+        const data = await listWeatherRecords(
+          { page: 1, page_size: 50 },
+          { signal: controller.signal }
+        );
         setSavedRecords(data.items || []);
       } catch {
-        // Non-blocking for initial map pins
+        // Non-blocking for map pins
       }
     }
     loadSavedPins();
@@ -116,11 +98,15 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
+      <div className="min-h-screen bg-slate-100 text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
         {/* Sticky Top Navigation */}
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/85 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/85">
+        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-950/85">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setActiveTab('overview')}
+              className="flex items-center gap-3 text-left"
+            >
               <div className="rounded-xl bg-sky-500/15 p-2 text-sky-600 dark:text-sky-400">
                 <CloudSun className="h-6 w-6" />
               </div>
@@ -132,7 +118,7 @@ export default function App() {
                   Weather Intelligence
                 </span>
               </div>
-            </div>
+            </button>
 
             {/* Desktop Nav */}
             <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
@@ -153,6 +139,11 @@ export default function App() {
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
                     <span>{item.label}</span>
+                    {item.id === 'saved' && savedRecords.length > 0 && (
+                      <span className="rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-600 dark:text-sky-300">
+                        {savedRecords.length}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -188,7 +179,11 @@ export default function App() {
                 aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
                 className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               >
-                {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+                {theme === 'dark' ? (
+                  <Sun className="h-4 w-4 text-amber-400" />
+                ) : (
+                  <Moon className="h-4 w-4" />
+                )}
               </button>
 
               <button
@@ -243,6 +238,7 @@ export default function App() {
             <OverviewPage
               activeLocation={activeLocation}
               onLocationChange={setActiveLocation}
+              weatherState={overviewWeather}
               tempUnit={tempUnit}
               theme={theme}
               savedRecords={savedRecords}

@@ -65,11 +65,11 @@ export function OverviewHourlyCharts({ hourly = [], unit = 'C', theme = 'dark' }
   const tickFill = theme === 'dark' ? '#94a3b8' : '#64748b';
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="flex h-full flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-            Hourly Temperature &amp; Precipitation Trends
+            Hourly Rain &amp; Temperature Chart
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Interactive forecast curves in local location time

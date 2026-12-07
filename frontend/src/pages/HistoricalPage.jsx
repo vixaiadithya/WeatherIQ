@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Archive,
   BookmarkPlus,
@@ -13,11 +13,8 @@ import LocationSearchBar from '../components/LocationSearchBar';
 import SaveRecordModal from '../components/SaveRecordModal';
 import WeatherIcon from '../components/WeatherIcon';
 import { HistoricalTrendCharts } from '../components/ChartsPanel';
-import {
-  createWeatherRecord,
-  fetchHistoricalWeather,
-  isRequestCanceled,
-} from '../services/api';
+import { useHistoricalWeather } from '../hooks/useHistoricalWeather';
+import { createWeatherRecord } from '../services/api';
 import {
   HISTORICAL_MIN_DATE,
   formatShortDate,
@@ -42,48 +39,20 @@ export default function HistoricalPage({
     end: getDaysAgoIso(5),
   }));
   const [validationError, setValidationError] = useState(null);
-  const [historicalData, setHistoricalData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [apiError, setApiError] = useState(null);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [refreshToken, setRefreshToken] = useState(0);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadHistorical() {
-      setLoading(true);
-      setApiError(null);
-      try {
-        const data = await fetchHistoricalWeather(
-          activeLocation.latitude,
-          activeLocation.longitude,
-          submittedRange.start,
-          submittedRange.end,
-          { signal: controller.signal }
-        );
-        setHistoricalData(data);
-      } catch (err) {
-        if (isRequestCanceled(err)) return;
-        setHistoricalData(null);
-        setApiError(err.message);
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadHistorical();
-    return () => controller.abort();
-  }, [
+  const {
+    data: historicalData,
+    loading,
+    error: apiError,
+    refresh,
+  } = useHistoricalWeather(
     activeLocation.latitude,
     activeLocation.longitude,
     submittedRange.start,
-    submittedRange.end,
-    refreshToken,
-  ]);
+    submittedRange.end
+  );
 
   const handleSubmit = useCallback(
     (event) => {
@@ -94,10 +63,13 @@ export default function HistoricalPage({
         return;
       }
       setValidationError(null);
-      setSubmittedRange({ start: startDate, end: endDate });
-      setRefreshToken((n) => n + 1);
+      if (submittedRange.start === startDate && submittedRange.end === endDate) {
+        refresh();
+      } else {
+        setSubmittedRange({ start: startDate, end: endDate });
+      }
     },
-    [startDate, endDate]
+    [startDate, endDate, submittedRange.start, submittedRange.end, refresh]
   );
 
   function applyPreset(daysSpan) {
@@ -190,7 +162,7 @@ export default function HistoricalPage({
       </div>
 
       {/* Controls Card */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
         <div className="mb-4">
           <LocationSearchBar
             showGeolocation={false}
@@ -303,7 +275,7 @@ export default function HistoricalPage({
           </div>
           <button
             type="button"
-            onClick={() => setRefreshToken((n) => n + 1)}
+            onClick={refresh}
             className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-500"
           >
             <RefreshCw className="h-4 w-4" />

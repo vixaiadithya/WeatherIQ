@@ -489,7 +489,7 @@ export default function SavedRecordsPage({ tempUnit, refreshSignal, onRecordsCha
       </div>
 
       {/* Filters & Sorting Bar */}
-      <section className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-12 dark:border-slate-800 dark:bg-slate-900">
+      <section className="grid gap-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-12 dark:border-slate-800 dark:bg-slate-900/90">
         <div className="relative lg:col-span-5">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -564,7 +564,7 @@ export default function SavedRecordsPage({ tempUnit, refreshSignal, onRecordsCha
       )}
 
       {/* Records Table */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
         {loading ? (
           <div className="space-y-3 p-6">
             {[1, 2, 3].map((n) => (

@@ -57,6 +57,65 @@ export function formatObservedTime(isoDateTime) {
   return `${formatShortDate(datePart)} · ${timePart.slice(0, 5)}`;
 }
 
+export function formatDayAndWeekday(isoDate) {
+  if (!isoDate) return { dateLabel: '—', weekdayLabel: '' };
+  const [year, month, day] = isoDate.split('-').map(Number);
+  if (!year || !month || !day) return { dateLabel: isoDate, weekdayLabel: '' };
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  const dateLabel = new Intl.DateTimeFormat('en-US', {
+    day: '2-digit',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(dt);
+  const weekdayLabel = new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    timeZone: 'UTC',
+  }).format(dt);
+  return { dateLabel, weekdayLabel };
+}
+
+export function formatClockTime(isoDateTime) {
+  if (!isoDateTime) return '—';
+  const timePart = isoDateTime.split('T')[1];
+  if (!timePart) return '—';
+  const [hourStr, minStr] = timePart.slice(0, 5).split(':');
+  const hour = Number(hourStr);
+  if (Number.isNaN(hour)) return timePart.slice(0, 5);
+  const suffix = hour >= 12 ? 'PM' : 'AM';
+  const hour12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${hour12}:${minStr} ${suffix}`;
+}
+
+function parseMinutesOfDay(isoDateTime) {
+  if (!isoDateTime || !isoDateTime.includes('T')) return null;
+  const [h, m] = isoDateTime.split('T')[1].slice(0, 5).split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+}
+
+export function computeSolarProgress(observedAt, sunrise, sunset) {
+  const obsMin = parseMinutesOfDay(observedAt);
+  const riseMin = parseMinutesOfDay(sunrise);
+  const setMin = parseMinutesOfDay(sunset);
+  if (obsMin === null || riseMin === null || setMin === null || setMin <= riseMin) {
+    return null;
+  }
+  return Math.min(1, Math.max(0, (obsMin - riseMin) / (setMin - riseMin)));
+}
+
+export function getUvCategory(uvIndex) {
+  if (uvIndex === null || uvIndex === undefined || Number.isNaN(Number(uvIndex))) {
+    return { label: 'Unavailable', ratio: 0, textClass: 'text-slate-400' };
+  }
+  const uv = Number(uvIndex);
+  const ratio = Math.min(1, Math.max(0, uv / 12));
+  if (uv < 3) return { label: 'Low', ratio, textClass: 'text-emerald-400' };
+  if (uv < 6) return { label: 'Moderate', ratio, textClass: 'text-amber-400' };
+  if (uv < 8) return { label: 'High', ratio, textClass: 'text-orange-400' };
+  if (uv < 11) return { label: 'Very High', ratio, textClass: 'text-rose-400' };
+  return { label: 'Extreme', ratio, textClass: 'text-fuchsia-400' };
+}
+
 export function getUtcTodayIso() {
   return new Date().toISOString().slice(0, 10);
 }

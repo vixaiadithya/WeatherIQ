@@ -9,6 +9,7 @@ export default function LocationSearchBar({
   placeholder = 'Search city, postal code, or coordinates (e.g., Chennai or 13.08, 80.27)...',
   showGeolocation = true,
   initialQuery = '',
+  inputRef = null,
 }) {
   const inputId = useId();
   const listboxId = useId();
@@ -122,6 +123,7 @@ export default function LocationSearchBar({
           aria-hidden="true"
         />
         <input
+          ref={inputRef}
           id={inputId}
           type="text"
           role="combobox"
