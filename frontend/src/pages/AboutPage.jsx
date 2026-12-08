@@ -1,155 +1,205 @@
-import { CloudSun, Code2, Database, Globe2, Layers, ShieldCheck } from 'lucide-react';
+import {
+  CloudSun,
+  Code2,
+  Database,
+  Globe2,
+  Layers,
+  MapPin,
+  Search,
+  ShieldCheck,
+} from 'lucide-react';
+
+const WORKFLOW_STEPS = [
+  {
+    step: '01',
+    title: 'Find a location',
+    description:
+      'Search by city, postal code, or coordinates, or request an explicit browser geolocation lookup.',
+    icon: Search,
+  },
+  {
+    step: '02',
+    title: 'Inspect live or historical weather',
+    description:
+      'Review current conditions, 5-day outlooks, hourly timelines, or multi-day ERA5 archive telemetry.',
+    icon: MapPin,
+  },
+  {
+    step: '03',
+    title: 'Save or export records',
+    description:
+      'Persist annotated snapshots to SQLite with consent, and export filtered or selected rows to CSV or JSON.',
+    icon: Database,
+  },
+];
 
 const STACK_ITEMS = [
   {
     title: 'Frontend Interface',
-    detail: 'React.js 19, Vite 6, Tailwind CSS v4, Lucide Icons, Recharts',
+    detail: 'React 19, Vite 6, Tailwind CSS 4, Recharts 3, Lucide Icons',
     icon: Layers,
   },
   {
     title: 'Backend API',
-    detail: 'Python 3.13, FastAPI, Pydantic v2 validation, Async HTTPX',
+    detail: 'Python 3.13, FastAPI, Pydantic v2, Async HTTPX',
     icon: Code2,
   },
   {
     title: 'Persistence & Export',
-    detail: 'SQLite with SQLAlchemy 2.0 ORM, Formula-safe CSV & JSON exports',
+    detail: 'SQLite, SQLAlchemy 2.0 ORM, Formula-safe CSV & JSON exports',
     icon: Database,
   },
   {
-    title: 'Geospatial & Weather',
-    detail: 'Open-Meteo Forecast/Archive/Geocoding APIs, Leaflet & OpenStreetMap',
+    title: 'Geospatial & Telemetry',
+    detail: 'Open-Meteo Forecast/Archive/Geocoding APIs, Leaflet 1.9 & OpenStreetMap',
     icon: Globe2,
+  },
+];
+
+const ATTRIBUTIONS = [
+  {
+    name: 'Open-Meteo',
+    description: 'Forecast, Historical Weather Archive (ERA5), and Geocoding APIs.',
+    href: 'https://open-meteo.com/',
+  },
+  {
+    name: 'OpenStreetMap & Leaflet',
+    description: 'Interactive map tiles and geospatial marker layers.',
+    href: 'https://www.openstreetmap.org/copyright',
   },
 ];
 
 export default function AboutPage() {
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-sky-500/15 p-3 text-sky-600 dark:text-sky-400">
-            <CloudSun className="h-7 w-7" />
+    <div className="mx-auto max-w-4xl space-y-6">
+      <section className="wq-card p-6 sm:p-8">
+        <div className="flex items-start gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-50 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-300">
+            <CloudSun className="h-5 w-5" />
           </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              WeatherIQ
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+              About WeatherIQ
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Full-Stack Weather Intelligence &amp; Climate Analytics Platform
+            <p className="max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              WeatherIQ pairs real-time Open-Meteo forecasts and ERA5 historical archives with an
+              annotated SQLite workspace built for quick inspection, comparison, and portable export.
             </p>
           </div>
         </div>
 
-        <p className="mt-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-          WeatherIQ is a full-stack weather intelligence web application developed for the PM
-          Accelerator AI Engineer Internship technical assessment. It combines real-time meteorological
-          observations, 5-day hourly and daily outlooks, historical ERA5 reanalysis analytics,
-          interactive OpenStreetMap coordinate selection, SQLite CRUD persistence, and formula-safe
-          CSV/JSON data export.
-        </p>
+        <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+          {WORKFLOW_STEPS.map((item) => {
+            const StepIcon = item.icon;
+            return (
+              <div
+                key={item.step}
+                className="wq-card-subtle flex flex-col gap-2 p-4"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold tracking-wider text-cyan-600 dark:text-cyan-400">
+                    STEP {item.step}
+                  </span>
+                  <StepIcon className="h-4 w-4 text-slate-400 dark:text-slate-500" />
+                </div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  {item.title}
+                </h2>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {item.description}
+                </p>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-            Developer &amp; Assessment Context
-          </h2>
-          <dl className="mt-4 space-y-4 text-sm">
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Developer Name
-              </dt>
-              <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
-                Vijai Adithya
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                PM Accelerator Overview
-              </dt>
-              <dd className="mt-1 leading-relaxed text-slate-600 dark:text-slate-300">
-                WeatherIQ is an independent full-stack weather intelligence project developed as
-                part of the PM Accelerator AI Engineer internship assessment.
-              </dd>
-            </div>
-          </dl>
-        </section>
-
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-            Privacy &amp; Data Integrity
-          </h2>
-          <div className="mt-4 flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-50/70 p-4 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <p className="leading-relaxed">
-              WeatherIQ never persists precise browser geolocation coordinates automatically.
-              Saving device coordinates requires explicit user confirmation, and all exported CSV
-              files neutralize spreadsheet formula-injection prefixes.
+      <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="wq-card flex flex-col justify-between p-6">
+          <div className="space-y-3">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              Developer & Project Context
+            </h2>
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+              Developed by Vijai Adithya
+            </p>
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              WeatherIQ is an independent full-stack weather intelligence project developed as part of
+              the PM Accelerator AI Engineer internship assessment.
             </p>
           </div>
-        </section>
-      </div>
+        </div>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {STACK_ITEMS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <div
-              key={item.title}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-            >
-              <Icon className="h-5 w-5 text-sky-500" aria-hidden="true" />
-              <h3 className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">
-                {item.title}
-              </h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                {item.detail}
+        <div className="wq-card p-6">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+              <ShieldCheck className="h-4.5 w-4.5" />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                Privacy & Consent Controls
+              </h2>
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Browser geolocation runs only when you click Use My Location. Nothing is written to
+                the local SQLite database unless you submit a save dialog with explicit storage
+                consent checked.
               </p>
             </div>
-          );
-        })}
+          </div>
+        </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="wq-card p-6">
         <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-          Data Sources &amp; Attributions
+          Technical Stack
         </h2>
-        <ul className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300">
-          <li>
-            <strong>Weather, Historical ERA5 Reanalysis &amp; Geocoding:</strong> Powered by{' '}
+        <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          {STACK_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="wq-card-subtle flex items-start gap-3 p-4"
+              >
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 dark:bg-white/[0.05] dark:text-slate-300">
+                  <Icon className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    {item.title}
+                  </h3>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    {item.detail}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="wq-card p-6">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+          Data & Map Attributions
+        </h2>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {ATTRIBUTIONS.map((source) => (
             <a
-              href="https://open-meteo.com/"
+              key={source.name}
+              href={source.href}
               target="_blank"
-              rel="noreferrer"
-              className="font-medium text-sky-600 underline hover:text-sky-500 dark:text-sky-400"
+              rel="noopener noreferrer"
+              className="wq-card-subtle block p-4 transition hover:border-cyan-500/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             >
-              Open-Meteo.com
-            </a>{' '}
-            (CC BY 4.0).
-          </li>
-          <li>
-            <strong>Interactive Mapping &amp; Tiles:</strong> Powered by{' '}
-            <a
-              href="https://leafletjs.com/"
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-sky-600 underline hover:text-sky-500 dark:text-sky-400"
-            >
-              Leaflet
-            </a>{' '}
-            and{' '}
-            <a
-              href="https://www.openstreetmap.org/copyright"
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-sky-600 underline hover:text-sky-500 dark:text-sky-400"
-            >
-              OpenStreetMap
-            </a>{' '}
-            contributors.
-          </li>
-        </ul>
+              <span className="text-sm font-semibold text-cyan-700 dark:text-cyan-300">
+                {source.name}
+              </span>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                {source.description}
+              </p>
+            </a>
+          ))}
+        </div>
       </section>
     </div>
   );

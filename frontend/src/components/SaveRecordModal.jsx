@@ -1,8 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2, ShieldCheck, X } from 'lucide-react';
 
 export default function SaveRecordModal({
   open,
+  returnFocusRef = null,
+  ...props
+}) {
+  const previousFocusRef = useRef(null);
+
+  useEffect(() => {
+    if (open && props.location) {
+      if (!previousFocusRef.current && document.activeElement instanceof HTMLElement) {
+        previousFocusRef.current = document.activeElement;
+      }
+      return undefined;
+    }
+
+    const target = returnFocusRef?.current || previousFocusRef.current;
+    previousFocusRef.current = null;
+    if (target && typeof target.focus === 'function') {
+      const frame = window.requestAnimationFrame(() => {
+        target.focus();
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+    return undefined;
+  }, [open, props.location, returnFocusRef]);
+
+  if (!open || !props.location) return null;
+
+  return <SaveRecordDialogContent {...props} />;
+}
+
+function SaveRecordDialogContent({
   title = 'Save Weather Record',
   location,
   queryType,
@@ -14,8 +44,26 @@ export default function SaveRecordModal({
 }) {
   const [notes, setNotes] = useState('');
   const [consentChecked, setConsentChecked] = useState(false);
+  const cancelButtonRef = useRef(null);
 
-  if (!open || !location) return null;
+  useEffect(() => {
+    const notesField = cancelButtonRef.current?.closest('form')?.querySelector('textarea');
+    if (notesField instanceof HTMLElement) {
+      notesField.focus();
+    } else if (cancelButtonRef.current instanceof HTMLElement) {
+      cancelButtonRef.current.focus();
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape' && !submitting) {
+        event.preventDefault();
+        onClose();
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose, submitting]);
 
   const requiresConsent = Boolean(location.isPreciseLocation);
   const canSubmit = !submitting && (!requiresConsent || consentChecked);
@@ -108,6 +156,7 @@ export default function SaveRecordModal({
 
           <div className="flex items-center justify-end gap-2.5 pt-2">
             <button
+              ref={cancelButtonRef}
               type="button"
               onClick={onClose}
               className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"

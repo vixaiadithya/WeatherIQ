@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { Loader2, RefreshCw } from 'lucide-react';
 import CurrentHeroCard from '../components/CurrentHeroCard';
 import ForecastListCard from '../components/ForecastListCard';
 import LocationSearchBar from '../components/LocationSearchBar';
@@ -131,7 +131,7 @@ export default function OverviewPage({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Location Search & Geolocation Bar */}
       <LocationSearchBar
         inputRef={searchInputRef}
@@ -161,8 +161,19 @@ export default function OverviewPage({
         </div>
       )}
 
-      {/* Loading Skeleton */}
-      {loading && (
+      {/* Updating Indicator during background refresh while keeping results visible */}
+      {loading && current && (
+        <div
+          role="status"
+          className="inline-flex items-center gap-2 rounded-full border border-cyan-500/25 bg-sky-500/10 px-3.5 py-1 text-xs font-medium text-sky-700 dark:text-cyan-300"
+        >
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Updating live weather...
+        </div>
+      )}
+
+      {/* Initial Loading Skeleton (shown only before first observation loads) */}
+      {loading && !current && (
         <div className="space-y-6" aria-busy="true" aria-label="Loading weather">
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="h-80 animate-pulse rounded-3xl bg-slate-200 lg:col-span-4 dark:bg-slate-800" />
@@ -175,12 +186,12 @@ export default function OverviewPage({
         </div>
       )}
 
-      {/* Main Bento Grid */}
-      {!loading && current && (
+      {/* Main Bento Grid: Strict 1:2 (4:8) column alignment for upper & lower rows */}
+      {current && (
         <>
-          {/* Row 1: Hero Card + Today's Highlights */}
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-4">
+          {/* Row 1: Current Hero + Today's Highlights (1:2 ratio at 1280px+) */}
+          <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-5 xl:col-span-4">
               <CurrentHeroCard
                 activeLocation={activeLocation}
                 current={current}
@@ -199,7 +210,7 @@ export default function OverviewPage({
                 canSaveForecast={Boolean(forecast)}
               />
             </div>
-            <div className="lg:col-span-8">
+            <div className="lg:col-span-7 xl:col-span-8">
               <TodayHighlightsPanel
                 current={current}
                 todayForecast={forecast?.daily?.[0]}
@@ -208,12 +219,16 @@ export default function OverviewPage({
             </div>
           </div>
 
-          {/* Row 2: 5-Day Forecast + Other Cities */}
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <ForecastListCard forecast={forecast} tempUnit={tempUnit} />
+          {/* Row 2: 5-Day Forecast + Other Cities (aligned 1:2 ratio at 1280px+) */}
+          <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-5 xl:col-span-4">
+              <ForecastListCard
+                forecast={forecast}
+                currentObservedAt={current?.observed_at}
+                tempUnit={tempUnit}
+              />
             </div>
-            <div className="lg:col-span-7">
+            <div className="lg:col-span-7 xl:col-span-8">
               <OtherCitiesPanel
                 citiesWeather={citiesWeather}
                 loading={loadingCities}
@@ -224,10 +239,18 @@ export default function OverviewPage({
             </div>
           </div>
 
-          {/* Row 3: Hourly Rain & Temperature Chart + World Map */}
-          <div className="grid gap-6 lg:grid-cols-12">
+          {/* Row 3: Hourly Rain & Temperature Chart (7) + World Map (5) */}
+          <div className="grid gap-5 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <OverviewHourlyCharts hourly={forecast?.hourly || []} unit={tempUnit} theme={theme} />
+              <OverviewHourlyCharts
+                hourly={forecast?.hourly || []}
+                unit={tempUnit}
+                theme={theme}
+                timezone={forecast?.timezone || current?.timezone}
+                timezoneAbbreviation={
+                  forecast?.timezone_abbreviation || current?.timezone_abbreviation
+                }
+              />
             </div>
             <div className="lg:col-span-5">
               <WeatherMap

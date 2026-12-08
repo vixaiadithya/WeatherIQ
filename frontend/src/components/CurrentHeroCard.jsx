@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BookmarkPlus, Calendar, MapPin, RefreshCw, Search } from 'lucide-react';
 import WeatherIcon from './WeatherIcon';
 import {
@@ -6,6 +7,7 @@ import {
   formatTemp,
   getWeatherPresentation,
 } from '../utils/weather';
+import { getWeatherPhoto } from '../utils/weatherImagery';
 
 export default function CurrentHeroCard({
   activeLocation,
@@ -19,30 +21,39 @@ export default function CurrentHeroCard({
   canSaveForecast,
 }) {
   const presentation = getWeatherPresentation(current?.weather_code, current?.is_day);
+  const photoUrl = getWeatherPhoto(current?.weather_code, current?.is_day);
+  const [failedSrc, setFailedSrc] = useState(null);
+  const showPhoto = Boolean(photoUrl) && failedSrc !== photoUrl;
   const datePart = current?.observed_at?.split('T')[0];
 
   return (
     <section
       aria-label="Current weather overview"
-      className={`relative flex h-full flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br p-6 shadow-lg ${presentation.heroGradient}`}
+      className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br p-5 shadow-lg dark:border-white/[0.1] ${presentation.heroGradient}`}
     >
-      {/* Subtle layered atmospheric SVG clouds */}
-      <svg
+      {/* Decorative Weather Photograph + Directional Scrim for Text Contrast */}
+      {showPhoto && (
+        <img
+          src={photoUrl}
+          alt=""
+          aria-hidden="true"
+          onError={() => setFailedSrc(photoUrl)}
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        />
+      )}
+      <div
         aria-hidden="true"
-        viewBox="0 0 400 220"
-        className="pointer-events-none absolute -right-10 -top-6 h-56 w-80 opacity-20"
-      >
-        <circle cx="290" cy="70" r="56" fill="white" fillOpacity="0.28" />
-        <ellipse cx="220" cy="125" rx="95" ry="38" fill="white" fillOpacity="0.32" />
-        <ellipse cx="300" cy="135" rx="75" ry="30" fill="white" fillOpacity="0.25" />
-      </svg>
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070b12]/90 via-[#070b12]/45 to-[#070b12]/35"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070b12]/70 via-[#070b12]/25 to-transparent"
+      />
 
-      {/* Top Action Row */}
+      {/* Top Status & Quick Action Row */}
       <div className="relative z-10 flex items-center justify-between gap-2">
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold backdrop-blur-sm ${presentation.accentBadge}`}
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">
+          <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
           {current?.is_day === false ? 'Nighttime' : 'Daytime'} ·{' '}
           {current?.timezone_abbreviation || 'Local'}
         </span>
@@ -53,7 +64,7 @@ export default function CurrentHeroCard({
               type="button"
               onClick={onFocusSearch}
               aria-label="Focus location search"
-              className="rounded-full bg-white/15 p-2 text-white backdrop-blur-sm transition hover:bg-white/25"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/35 text-white backdrop-blur-md transition hover:bg-black/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
             >
               <Search className="h-4 w-4" />
             </button>
@@ -63,65 +74,65 @@ export default function CurrentHeroCard({
             onClick={onRefresh}
             disabled={loading}
             aria-label="Refresh weather data"
-            className="rounded-full bg-white/15 p-2 text-white backdrop-blur-sm transition hover:bg-white/25 disabled:opacity-50"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/35 text-white backdrop-blur-md transition hover:bg-black/55 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
 
-      {/* Temperature & Condition */}
-      <div className="relative z-10 my-5 flex items-center justify-between gap-4">
+      {/* Primary Weather Group: Icon, Temperature, Condition */}
+      <div className="relative z-10 my-4 flex items-end justify-between gap-4">
         <div>
           <WeatherIcon
             weatherCode={current?.weather_code}
             isDay={current?.is_day}
-            className="h-16 w-16 drop-shadow-md"
+            className="h-12 w-12 text-white drop-shadow"
             label={current?.condition}
           />
-          <p className="mt-3 text-5xl font-bold tracking-tight sm:text-6xl">
+          <p className="mt-2.5 text-5xl font-semibold tracking-tight tabular-nums text-white sm:text-[52px]">
             {formatTemp(current?.temperature_c, tempUnit, 0)}
           </p>
-          <p className="mt-1.5 text-base font-medium text-white/90">{current?.condition || '—'}</p>
+          <p className="mt-1 text-sm font-medium text-white/90">{current?.condition || '—'}</p>
         </div>
       </div>
 
-      {/* Location, Local Time & Save Actions */}
-      <div className="relative z-10 space-y-3 border-t border-white/20 pt-4">
-        <div className="space-y-1.5 text-sm">
-          <div className="flex items-center gap-2 font-semibold text-white">
-            <MapPin className="h-4 w-4 shrink-0 text-white/85" aria-hidden="true" />
+      {/* Divider + Location, Observation Time & Save Actions */}
+      <div className="relative z-10 space-y-3 border-t border-white/20 pt-3.5">
+        <div className="space-y-1 text-xs">
+          <div className="flex items-center gap-2 text-sm font-semibold text-white">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden="true" />
             <span className="truncate">
               {activeLocation.resolvedName || activeLocation.locationName}
               {activeLocation.country ? `, ${activeLocation.country}` : ''}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-xs text-white/80">
-            <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>
+          <div className="flex items-center gap-2 text-white/80">
+            <Calendar className="h-3.5 w-3.5 shrink-0 text-white/75" aria-hidden="true" />
+            <span className="truncate">
               {formatShortDate(datePart)} · {formatClockTime(current?.observed_at)} (
               {current?.timezone || 'UTC'})
             </span>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 pt-1">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={onSaveCurrent}
             disabled={!current}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white/20 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/30 disabled:opacity-50"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/20 bg-black/40 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-black/60 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
           >
-            <BookmarkPlus className="h-3.5 w-3.5" />
+            <BookmarkPlus className="h-3.5 w-3.5 text-cyan-300" />
             Save Current
           </button>
           <button
             type="button"
             onClick={onSaveForecast}
             disabled={!canSaveForecast}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-black/15 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/25 disabled:opacity-50"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/20 bg-black/40 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-black/60 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
           >
-            <BookmarkPlus className="h-3.5 w-3.5" />
+            <BookmarkPlus className="h-3.5 w-3.5 text-cyan-300" />
             Save 5-Day
           </button>
         </div>

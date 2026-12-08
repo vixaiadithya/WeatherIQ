@@ -137,7 +137,7 @@ export default function LocationSearchBar({
           }}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-10 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+          className="w-full rounded-2xl border border-slate-200/80 bg-white/95 py-3 pl-11 pr-10 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 dark:border-white/[0.08] dark:bg-[#0d1526]/90 dark:text-slate-100 dark:placeholder:text-slate-500"
         />
         {loading && (
           <Loader2
@@ -215,7 +215,7 @@ export default function LocationSearchBar({
           type="button"
           onClick={onUseCurrentLocation}
           disabled={locating}
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-2xl border border-slate-200/80 bg-white/95 px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-sky-500/40 hover:bg-slate-50 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 dark:border-white/[0.08] dark:bg-[#0d1526]/90 dark:text-slate-200 dark:hover:border-cyan-400/30 dark:hover:bg-[#131e36]"
         >
           {locating ? (
             <Loader2 className="h-4 w-4 animate-spin text-sky-500" />

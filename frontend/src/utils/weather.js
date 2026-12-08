@@ -57,6 +57,14 @@ export function formatObservedTime(isoDateTime) {
   return `${formatShortDate(datePart)} · ${timePart.slice(0, 5)}`;
 }
 
+export function addDaysIso(isoDate, days) {
+  if (!isoDate) return null;
+  const [year, month, day] = isoDate.split('-').map(Number);
+  if (!year || !month || !day) return null;
+  const dt = new Date(Date.UTC(year, month - 1, day + days));
+  return dt.toISOString().slice(0, 10);
+}
+
 export function formatDayAndWeekday(isoDate) {
   if (!isoDate) return { dateLabel: '—', weekdayLabel: '' };
   const [year, month, day] = isoDate.split('-').map(Number);
@@ -93,14 +101,25 @@ function parseMinutesOfDay(isoDateTime) {
   return h * 60 + m;
 }
 
-export function computeSolarProgress(observedAt, sunrise, sunset) {
+export function getSolarState(observedAt, sunrise, sunset) {
   const obsMin = parseMinutesOfDay(observedAt);
   const riseMin = parseMinutesOfDay(sunrise);
   const setMin = parseMinutesOfDay(sunset);
   if (obsMin === null || riseMin === null || setMin === null || setMin <= riseMin) {
-    return null;
+    return { status: 'unavailable', label: 'Solar arc', progress: null };
   }
-  return Math.min(1, Math.max(0, (obsMin - riseMin) / (setMin - riseMin)));
+  if (obsMin < riseMin) {
+    return { status: 'before_sunrise', label: 'Before sunrise', progress: null };
+  }
+  if (obsMin > setMin) {
+    return { status: 'after_sunset', label: 'After sunset', progress: null };
+  }
+  const progress = Math.min(1, Math.max(0, (obsMin - riseMin) / (setMin - riseMin)));
+  return {
+    status: 'daylight',
+    label: `${Math.round(progress * 100)}% daylight`,
+    progress,
+  };
 }
 
 export function getUvCategory(uvIndex) {

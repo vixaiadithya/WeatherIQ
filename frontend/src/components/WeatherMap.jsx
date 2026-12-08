@@ -124,9 +124,9 @@ export default function WeatherMap({
   return (
     <section
       aria-label="Interactive weather location map"
-      className="flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/90"
+      className="wq-card flex h-full flex-col overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 px-5 py-3.5 dark:border-white/[0.06]">
         <div className="flex items-center gap-2">
           <MapPin className="h-4 w-4 text-sky-500" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
