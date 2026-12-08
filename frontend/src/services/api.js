@@ -1,10 +1,28 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+export function normalizeApiBaseUrl(rawUrl) {
+  const trimmed = typeof rawUrl === 'string' ? rawUrl.trim().replace(/\/+$/, '') : '';
+  if (!trimmed) return '/api/v1';
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.pathname === '/' || parsed.pathname === '') {
+        return `${trimmed}/api/v1`;
+      }
+    } catch {
+      return trimmed;
+    }
+  }
+
+  return trimmed;
+}
+
+const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -154,7 +172,7 @@ export async function downloadRecordsExport(format = 'csv', ids = null) {
     const response = await axios.get(`${API_BASE_URL}/records/export`, {
       params,
       responseType: 'blob',
-      timeout: 15000,
+      timeout: 45000,
     });
 
     const disposition = response.headers['content-disposition'] || '';

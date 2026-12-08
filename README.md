@@ -42,7 +42,7 @@
 | --- | --- |
 | **Frontend** | React 19, Vite 6, Tailwind CSS v4, Recharts 3, Leaflet, Lucide React, Axios |
 | **Backend** | Python 3.13, FastAPI, Pydantic v2, Pydantic Settings, Async HTTPX, Uvicorn |
-| **Database** | SQLite, SQLAlchemy 2.0 ORM |
+| **Database** | SQLite (local dev) & PostgreSQL via `psycopg` (production), SQLAlchemy 2.0 ORM |
 | **External APIs & Maps** | Open-Meteo (Forecast, Geocoding, ERA5 Archive), OpenStreetMap Tiles |
 | **Testing & Tooling** | Pytest, FastAPI TestClient, HTTPX MockTransport, ESLint 9 |
 
@@ -193,12 +193,34 @@ Copy the `.env.example` templates into `.env` files (`.env` files are excluded f
 - **`backend/.env`** (from `backend/.env.example`):
   - `APP_NAME`, `APP_VERSION`, `ENVIRONMENT`, `DEBUG`, `API_V1_PREFIX`
   - `BACKEND_CORS_ORIGINS` (default: `http://localhost:5173,http://127.0.0.1:5173`)
-  - `DATABASE_URL` (default: `sqlite:///./weatheriq.db`)
+  - `BACKEND_CORS_ORIGIN_REGEX` (optional regex for Vercel preview URLs)
+  - `DATABASE_URL` (local default: `sqlite:///./weatheriq.db`; production PostgreSQL: `postgresql://...` normalized to `postgresql+psycopg://`)
   - `OPEN_METEO_FORECAST_URL`, `OPEN_METEO_GEOCODING_URL`, `OPEN_METEO_ARCHIVE_URL`
   - `HTTP_TIMEOUT_SECONDS`, `HTTP_MAX_RETRIES`, `HTTP_RETRY_BACKOFF_SECONDS`
 - **`frontend/.env`** (from `frontend/.env.example`):
-  - `VITE_BACKEND_URL` (default: `http://127.0.0.1:8000`)
-  - `VITE_API_BASE_URL` (default: `/api/v1`)
+  - `VITE_BACKEND_URL` (default: `http://127.0.0.1:8000`, Vite dev proxy only)
+  - `VITE_API_BASE_URL` (default: `/api/v1` in dev; `https://<render-service>.onrender.com/api/v1` in production)
+
+---
+
+## Production Deployment (PostgreSQL + Render + Vercel)
+
+WeatherIQ uses **SQLite** locally and **PostgreSQL** (`psycopg[binary]`) in production so saved records persist across Render free-tier restarts and redeploys.
+
+1. **Managed PostgreSQL (Neon or Supabase):** Create a free PostgreSQL database and copy the pooled `postgresql://...` connection string (include `?sslmode=require` if using Neon).
+2. **Backend on Render:** Create a **Web Service** linked to this GitHub repository with:
+   - **Root Directory:** `backend`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/api/v1/health`
+   - **Environment Variables:** `PYTHON_VERSION=3.13.2`, `ENVIRONMENT=production`, `DEBUG=false`, `API_V1_PREFIX=/api/v1`, `DATABASE_URL=<postgres-url>`, `BACKEND_CORS_ORIGINS=https://<your-app>.vercel.app`, and optionally `BACKEND_CORS_ORIGIN_REGEX=https://.*\.vercel\.app`.
+3. **Frontend on Vercel:** Import the same repository with:
+   - **Root Directory:** `frontend`
+   - **Framework Preset:** `Vite`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+   - **Environment Variable:** `VITE_API_BASE_URL=https://<your-render-service>.onrender.com/api/v1`
+4. **Update Render CORS:** Once Vercel assigns your live URL, set `BACKEND_CORS_ORIGINS` on Render to that exact `https://...` origin (no trailing slash) and redeploy/restart Render if needed.
 
 ---
 

@@ -29,6 +29,7 @@ class Settings(BaseSettings):
             "http://127.0.0.1:5173",
         ]
     )
+    BACKEND_CORS_ORIGIN_REGEX: str | None = None
 
     DATABASE_URL: str = "sqlite:///./weatheriq.db"
 
@@ -43,8 +44,24 @@ class Settings(BaseSettings):
     @classmethod
     def parse_cors_origins(cls, value: str | list[str]) -> list[str]:
         if isinstance(value, str):
-            return [origin.strip() for origin in value.split(",") if origin.strip()]
-        return value
+            stripped = value.strip()
+            if stripped.startswith("[") and stripped.endswith("]"):
+                stripped = stripped[1:-1]
+            origins: list[str] = []
+            for raw_item in stripped.split(","):
+                cleaned = raw_item.strip().strip('"').strip("'").rstrip("/")
+                if cleaned:
+                    origins.append(cleaned)
+            return origins
+        return [origin.strip().rstrip("/") for origin in value if origin.strip()]
+
+    @field_validator("BACKEND_CORS_ORIGIN_REGEX", mode="before")
+    @classmethod
+    def clean_cors_regex(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
 
 
 @lru_cache

@@ -8,7 +8,7 @@ from sqlalchemy import create_engine, inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.db.session import init_db
+from app.db.session import init_db, normalize_database_url
 from app.models.weather_record import WeatherRecord
 from app.schemas.weather_record import QueryType, WeatherRecordCreate, WeatherRecordResponse
 
@@ -127,3 +127,35 @@ def test_database_check_constraints_enforce_valid_ranges(db_session: Session) ->
     with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
+
+
+def test_normalize_database_url_supports_postgres_and_sqlite() -> None:
+    """Verify Neon/Supabase PostgreSQL URLs normalize to psycopg while SQLite stays intact."""
+    assert (
+        normalize_database_url("postgres://user:pass@host:5432/db?sslmode=require")
+        == "postgresql+psycopg://user:pass@host:5432/db?sslmode=require"
+    )
+    assert (
+        normalize_database_url("postgresql://user:pass@ep-demo.neon.tech/neondb?sslmode=require")
+        == "postgresql+psycopg://user:pass@ep-demo.neon.tech/neondb?sslmode=require"
+    )
+    assert (
+        normalize_database_url("postgresql+psycopg://user:pass@host/db")
+        == "postgresql+psycopg://user:pass@host/db"
+    )
+    assert normalize_database_url("sqlite:///./weatheriq.db") == "sqlite:///./weatheriq.db"
+
+
+def test_create_engine_accepts_normalized_psycopg_url() -> None:
+    """Verify psycopg driver loads cleanly into SQLAlchemy for PostgreSQL URLs."""
+    pg_url = normalize_database_url("postgresql://user:pass@localhost:5432/weatheriq")
+    pg_engine = create_engine(
+        pg_url,
+        connect_args={"prepare_threshold": None},
+        pool_pre_ping=True,
+    )
+    try:
+        assert pg_engine.dialect.name == "postgresql"
+        assert pg_engine.dialect.driver == "psycopg"
+    finally:
+        pg_engine.dispose()
