@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     )
     BACKEND_CORS_ORIGIN_REGEX: str | None = None
 
-    DATABASE_URL: str = "sqlite:///./weatheriq.db"
+    DATABASE_URL: str = Field(default="sqlite:///./weatheriq.db", repr=False)
 
     OPEN_METEO_FORECAST_URL: str = "https://api.open-meteo.com/v1/forecast"
     OPEN_METEO_GEOCODING_URL: str = "https://geocoding-api.open-meteo.com/v1/search"

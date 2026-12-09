@@ -8,7 +8,7 @@ from sqlalchemy import create_engine, inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.db.session import init_db, normalize_database_url
+from app.db.session import build_engine, init_db, normalize_database_url
 from app.models.weather_record import WeatherRecord
 from app.schemas.weather_record import QueryType, WeatherRecordCreate, WeatherRecordResponse
 
@@ -159,3 +159,18 @@ def test_create_engine_accepts_normalized_psycopg_url() -> None:
         assert pg_engine.dialect.driver == "psycopg"
     finally:
         pg_engine.dispose()
+
+
+def test_supabase_pooler_engine_requires_ssl_without_leaking_configuration() -> None:
+    pooler_url = "postgresql://user:placeholder@aws-0-example.pooler.supabase.com:5432/postgres"
+    pooler_engine = build_engine(pooler_url)
+    try:
+        assert pooler_engine.dialect.driver == "psycopg"
+        assert pooler_engine.url.query["sslmode"] == "require"
+        assert pooler_engine.pool.size() == 3
+    finally:
+        pooler_engine.dispose()
+
+    with pytest.raises(RuntimeError, match="Invalid DATABASE_URL") as error:
+        build_engine(f"{pooler_url}?sslmode=disable")
+    assert "placeholder" not in str(error.value)

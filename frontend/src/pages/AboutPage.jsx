@@ -28,7 +28,7 @@ const WORKFLOW_STEPS = [
     step: '03',
     title: 'Save or export records',
     description:
-      'Persist annotated snapshots to SQLite with consent, and export filtered or selected rows to CSV or JSON.',
+      'Persist annotated snapshots to the database with consent, and export filtered or selected rows to CSV or JSON.',
     icon: Database,
   },
 ];
@@ -46,7 +46,7 @@ const STACK_ITEMS = [
   },
   {
     title: 'Persistence & Export',
-    detail: 'SQLite, SQLAlchemy 2.0 ORM, Formula-safe CSV & JSON exports',
+    detail: 'PostgreSQL or SQLite, SQLAlchemy 2.0 ORM, Formula-safe CSV & JSON exports',
     icon: Database,
   },
   {
@@ -83,7 +83,7 @@ export default function AboutPage() {
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               WeatherIQ pairs real-time Open-Meteo forecasts and ERA5 historical archives with an
-              annotated SQLite workspace built for quick inspection, comparison, and portable export.
+              annotated records workspace built for quick inspection, comparison, and portable export.
             </p>
           </div>
         </div>
@@ -141,7 +141,7 @@ export default function AboutPage() {
               </h2>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                 Browser geolocation runs only when you click Use My Location. Nothing is written to
-                the local SQLite database unless you submit a save dialog with explicit storage
+                the WeatherIQ database unless you submit a save dialog with explicit storage
                 consent checked.
               </p>
             </div>

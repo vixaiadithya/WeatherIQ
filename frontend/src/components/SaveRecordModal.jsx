@@ -130,7 +130,7 @@ function SaveRecordDialogContent({
                 </span>
                 <span className="mt-1 block opacity-90">
                   I consent to storing my precise device coordinates ({location.latitude.toFixed(4)},{' '}
-                  {location.longitude.toFixed(4)}) in the WeatherIQ SQLite database.
+                  {location.longitude.toFixed(4)}) in the WeatherIQ database.
                 </span>
               </span>
             </label>

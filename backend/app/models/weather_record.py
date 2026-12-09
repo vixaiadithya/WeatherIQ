@@ -3,7 +3,7 @@
 from datetime import date, datetime, timezone
 from typing import Any
 
-from sqlalchemy import CheckConstraint, Date, DateTime, Float, Integer, JSON, String, Text, func
+from sqlalchemy import CheckConstraint, DDL, Date, DateTime, Float, Integer, JSON, String, Text, event, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -61,3 +61,12 @@ class WeatherRecord(Base):
             f"WeatherRecord(id={self.id!r}, location_name={self.location_name!r}, "
             f"query_type={self.query_type!r})"
         )
+
+
+# New PostgreSQL tables are private to the backend's owner role by default.
+# Supabase can expose public-schema tables through its Data API.
+event.listen(
+    WeatherRecord.__table__,
+    "after_create",
+    DDL("ALTER TABLE %(fullname)s ENABLE ROW LEVEL SECURITY").execute_if(dialect="postgresql"),
+)

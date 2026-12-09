@@ -3,6 +3,7 @@
 from collections.abc import Generator
 
 from sqlalchemy import Engine, create_engine, event, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -22,23 +23,44 @@ def normalize_database_url(database_url: str) -> str:
     return cleaned
 
 
-normalized_database_url = normalize_database_url(settings.DATABASE_URL)
-is_sqlite = normalized_database_url.startswith("sqlite")
+def build_engine(database_url: str) -> Engine:
+    """Configure pooled psycopg connections and preserve local SQLite behavior."""
+    try:
+        url = make_url(normalize_database_url(database_url))
+        if url.get_backend_name() == "sqlite":
+            return create_engine(
+                url, connect_args={"check_same_thread": False}, pool_pre_ping=True
+            )
 
-connect_args = (
-    {"check_same_thread": False}
-    if is_sqlite
-    else {"prepare_threshold": None}
-)
+        if url.drivername != "postgresql+psycopg":
+            raise ValueError
 
-engine_kwargs = {
-    "connect_args": connect_args,
-    "pool_pre_ping": True,
-}
-if not is_sqlite:
-    engine_kwargs["pool_recycle"] = 300
+        if (url.host or "").lower().endswith((".pooler.supabase.com", ".supabase.co")):
+            sslmode = url.query.get("sslmode", "require")
+            if sslmode not in ("require", "verify-ca", "verify-full"):
+                raise ValueError
+            url = url.update_query_dict({"sslmode": sslmode})
 
-engine = create_engine(normalized_database_url, **engine_kwargs)
+        if "connect_timeout" not in url.query:
+            url = url.update_query_dict({"connect_timeout": "5"})
+
+        return create_engine(
+            url,
+            connect_args={"prepare_threshold": None},
+            pool_pre_ping=True,
+            pool_recycle=300,
+            pool_size=3,
+            max_overflow=2,
+            pool_timeout=10,
+            hide_parameters=True,
+        )
+    except (SQLAlchemyError, TypeError, ValueError):
+        raise RuntimeError(
+            "Invalid DATABASE_URL. Check the backend database configuration and SSL mode."
+        ) from None
+
+
+engine = build_engine(settings.DATABASE_URL)
 
 
 @event.listens_for(Engine, "connect")
@@ -57,7 +79,11 @@ def init_db(target_engine: Engine = engine) -> None:
     """Register ORM models and create missing database tables."""
     import app.models  # noqa: F401  # Ensure all ORM models are registered on Base.metadata
 
-    Base.metadata.create_all(bind=target_engine)
+    with target_engine.begin() as connection:
+        if connection.dialect.name == "postgresql":
+            # Serialize concurrent WeatherIQ startups before checking for missing tables.
+            connection.execute(text("SELECT pg_advisory_xact_lock(832104756238971)"))
+        Base.metadata.create_all(bind=connection)
 
 
 def get_db() -> Generator[Session, None, None]:

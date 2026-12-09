@@ -540,7 +540,7 @@ function DeleteRecordModal({ record, deleting, onClose, onConfirm }) {
                 {record.resolved_name || record.location_name}
               </span>{' '}
               ({QUERY_TYPE_LABELS[record.query_type]} · saved{' '}
-              {formatSavedTimestamp(record.created_at)}) from SQLite. This cannot be undone.
+              {formatSavedTimestamp(record.created_at)}) from WeatherIQ. This cannot be undone.
             </p>
           </div>
         </div>
@@ -921,7 +921,7 @@ export default function SavedRecordsPage({
         {hasActiveFilters && exportScopeCount === 0 && total > 0 && (
           <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
             Select specific rows to export only a subset; otherwise Export all records downloads the
-            entire SQLite archive.
+            entire saved archive.
           </p>
         )}
       </section>

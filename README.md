@@ -1,6 +1,6 @@
 # WeatherIQ
 
-**WeatherIQ** is a full-stack weather intelligence web application built for the **PM Accelerator AI Engineer Internship Technical Assessment**. It delivers real-time meteorological observations, 5-day hourly and daily outlooks, historical ERA5 climate reanalysis analytics, interactive OpenStreetMap coordinate selection, SQLite CRUD persistence, and formula-safe CSV/JSON data export.
+**WeatherIQ** is a full-stack weather intelligence web application built for the **PM Accelerator AI Engineer Internship Technical Assessment**. It delivers real-time meteorological observations, 5-day hourly and daily outlooks, historical ERA5 climate reanalysis analytics, interactive OpenStreetMap coordinate selection, SQLAlchemy CRUD persistence, and formula-safe CSV/JSON data export.
 
 ---
 
@@ -18,7 +18,7 @@
 - **Location Search & Current-Location Detection:** Debounced autocomplete search for cities, supported postal codes, and direct `"lat, lon"` coordinates, plus browser Geolocation API support (`Use My Location`) with graceful permission-denied handling.
 - **Interactive Map Integration:** Powered by **Leaflet** and **OpenStreetMap** with active location pins, saved-record markers, and click-anywhere-on-map coordinate inspection.
 - **Historical Weather Date-Range Search:** Query historical ERA5 reanalysis data (`1940-01-01` to present, up to 90 days per request) with min/mean/max temperature summaries, Recharts visualizations, and explicit distinction from forecasts.
-- **Complete Database CRUD Operations:** Create, list (with search, `query_type` filter, sorting, and pagination), inspect, partially update (auto-refreshing live weather when location or dates change while preserving existing records if upstream API calls fail), and permanently delete saved records in SQLite.
+- **Complete Database CRUD Operations:** Create, list (with search, `query_type` filter, sorting, and pagination), inspect, partially update (auto-refreshing live weather when location or dates change while preserving existing records if upstream API calls fail), and permanently delete saved records in the configured database.
 - **Location Privacy & Consent:** Never persists precise browser device coordinates automatically; requires explicit user consent (`location_consent=true`) before saving device geolocation records.
 - **CSV & JSON Data Export:** Download all or selected saved weather records with unit headers and spreadsheet formula-injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r` neutralized on strings).
 - **Responsive UI, Themes & Units:** Desktop-first responsive layout (adapting smoothly to tablet and mobile), persistent dark/light theme toggle, persistent `°C`/`°F` unit conversion, skeleton loaders, and accessible error/retry states.
@@ -60,7 +60,7 @@ flowchart TD
     Val["Pydantic v2 Validation & Domain Exceptions"]
     OMClient["Async OpenMeteoService (HTTPX + Bounded Retries)"]
     CRUD["RecordService & Formula-Safe ExportService"]
-    DB["SQLite + SQLAlchemy 2.0 (weather_records)"]
+    DB["PostgreSQL or SQLite + SQLAlchemy 2.0 (weather_records)"]
     OpenMeteo["Open-Meteo APIs (Geocoding, Forecast, Archive)"]
 
     User --> Charts
@@ -207,7 +207,7 @@ Copy the `.env.example` templates into `.env` files (`.env` files are excluded f
 
 WeatherIQ uses **SQLite** locally and **PostgreSQL** (`psycopg[binary]`) in production so saved records persist across Render free-tier restarts and redeploys.
 
-1. **Managed PostgreSQL (Neon or Supabase):** Create a free PostgreSQL database and copy the pooled `postgresql://...` connection string (include `?sslmode=require` if using Neon).
+1. **Supabase PostgreSQL:** Open **Connect → Session pooler** in your Supabase project and copy the URI for port `5432`. Use the username and host exactly as shown. Replace the password placeholder with your URL-encoded database password and append `?sslmode=require` (or `&sslmode=require` if the URL already has query parameters). Put it only in Render's private `DATABASE_URL` or an ignored `backend/.env` for local verification. SQLAlchemy uses psycopg 3, checks pooled connections before reuse, and defaults Supabase connections to SSL. See the [Supabase connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres).
 2. **Backend on Render:** Create a **Web Service** linked to this GitHub repository with:
    - **Root Directory:** `backend`
    - **Build Command:** `pip install -r requirements.txt`
@@ -220,14 +220,23 @@ WeatherIQ uses **SQLite** locally and **PostgreSQL** (`psycopg[binary]`) in prod
    - **Build Command:** `npm run build`
    - **Output Directory:** `dist`
    - **Environment Variable:** `VITE_API_BASE_URL=https://<your-render-service>.onrender.com/api/v1`
-4. **Update Render CORS:** Once Vercel assigns your live URL, set `BACKEND_CORS_ORIGINS` on Render to that exact `https://...` origin (no trailing slash) and redeploy/restart Render if needed.
+4. **Update Render CORS:** Once Vercel assigns your live URL, set `BACKEND_CORS_ORIGINS` on Render to that exact `https://...` origin (no trailing slash). Apply hosting changes once approved.
+
+### Verify Supabase before hosting
+
+- From `backend`, start the API with `uvicorn app.main:app` after installing the requirements and setting the private `DATABASE_URL`. Startup creates missing tables from the existing model. There is no Alembic setup. It leaves existing tables and rows in place and does not copy rows from an old SQLite file.
+- Request `GET /api/v1/health` and confirm HTTP 200 with `database: connected`. In Supabase Table Editor, check `public.weather_records` and its integer primary key `id`. The model has indexes on `id`, `location_name`, and `query_type`, four check constraints, and no foreign keys. Newly created PostgreSQL tables have row-level security enabled with no Data API policies. Review any pre-existing table's access settings separately.
+- In WeatherIQ, save a sample current snapshot and a historical snapshot. Restart the backend, verify both rows in Supabase and on Saved Records, edit a test record, and verify the edit after a second restart. Export the sample records to CSV and JSON. Delete only the sample records and confirm their removal in Supabase.
+- Saved Records is currently a shared workspace. Anyone who can reach the FastAPI endpoints can read and modify saved records, including precise locations saved with consent. Limit access or add authentication before using it with private records.
+
+The frontend waits up to 75 seconds for an API request and retries a GET once if a gateway error occurs. The backend returns HTTP 503 when the database is unavailable.
 
 ---
 
 ## API Endpoint Documentation
 
 ### Health
-- `GET /api/v1/health` — Returns API status, version, environment, UTC timestamp, and SQLite connectivity (`SELECT 1`).
+- `GET /api/v1/health` — Returns API status, version, environment, UTC timestamp, and database connectivity (`SELECT 1`). Returns HTTP 503 when disconnected.
 
 ### Weather & Geocoding (`/api/v1/weather`)
 - `GET /api/v1/weather/geocode?q={query}` — Searches cities, supported postal codes, or direct `"lat, lon"` strings; returns `ambiguous: true` on multiple matches and `404` when empty.
@@ -236,7 +245,7 @@ WeatherIQ uses **SQLite** locally and **PostgreSQL** (`psycopg[binary]`) in prod
 - `GET /api/v1/weather/historical?lat={lat}&lon={lon}&start_date={YYYY-MM-DD}&end_date={YYYY-MM-DD}` — Historical ERA5 reanalysis (`1940-01-01` to today, ≤ 90 days) with archive-lag detection (`404` if all days unpublished).
 
 ### Saved Records & Export (`/api/v1/records`)
-- `POST /api/v1/records` — Validates location/dates, enforces `location_consent=true` when `is_precise_location=true`, fetches live Open-Meteo data, and persists to SQLite.
+- `POST /api/v1/records` — Validates location/dates, enforces `location_consent=true` when `is_precise_location=true`, fetches live Open-Meteo data, and persists to the configured database.
 - `GET /api/v1/records/export?format=csv|json&ids=1,2` *(static route registered before `/{record_id}`)* — Downloads formula-safe CSV or structured JSON with unit metadata.
 - `GET /api/v1/records` — Supports `page`, `page_size`, `search`, `query_type`, `sort_by`, and `sort_order`.
 - `GET /api/v1/records/{record_id}` — Returns a single saved record (`404` if missing).

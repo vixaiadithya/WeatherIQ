@@ -1,6 +1,9 @@
 """Smoke tests for the WeatherIQ health check and CORS configuration."""
 
+from unittest.mock import patch
+
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 
 from app.core.config import Settings
 from app.main import app
@@ -38,3 +41,21 @@ def test_cors_settings_normalize_origins_and_expose_content_disposition() -> Non
     assert response.status_code == 200
     exposed = response.headers.get("access-control-expose-headers", "")
     assert "Content-Disposition" in exposed
+
+
+def test_database_outage_is_reported_without_connection_details() -> None:
+    with TestClient(app) as client:
+        with patch("app.api.routes.health.check_db_connection", return_value=False):
+            health = client.get("/api/v1/health")
+
+        with patch(
+            "app.api.routes.records.list_weather_records",
+            side_effect=OperationalError(None, None, Exception("private diagnostic")),
+        ):
+            records = client.get("/api/v1/records")
+
+    assert health.status_code == 503
+    assert health.json()["database"] == "disconnected"
+    assert records.status_code == 503
+    assert records.json()["code"] == "database_unavailable"
+    assert "private diagnostic" not in records.text

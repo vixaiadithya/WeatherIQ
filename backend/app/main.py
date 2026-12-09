@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.routes import api_router
 from app.core.config import get_settings
@@ -14,7 +15,12 @@ from app.db.session import init_db
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Initialize database tables on startup."""
-    init_db()
+    try:
+        init_db()
+    except SQLAlchemyError:
+        raise RuntimeError(
+            "Database initialization failed. Check connectivity, credentials, and schema permissions."
+        ) from None
     yield
 
 

@@ -19,10 +19,11 @@ export function normalizeApiBaseUrl(rawUrl) {
 }
 
 const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
+const API_TIMEOUT_MS = 75000;
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 45000,
+  timeout: API_TIMEOUT_MS,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -62,7 +63,7 @@ export function normalizeApiError(error) {
     }
 
     if (error.code === 'ECONNABORTED') {
-      return new ApiRequestError('Request timed out while contacting the WeatherIQ backend.', {
+      return new ApiRequestError('WeatherIQ took too long to respond. If the service was asleep, try again in a moment.', {
         status,
         code: 'timeout',
       });
@@ -70,7 +71,7 @@ export function normalizeApiError(error) {
 
     if (!error.response) {
       return new ApiRequestError(
-        'Unable to reach the WeatherIQ backend server. Please verify the API service is running.',
+        'Unable to reach WeatherIQ. The service may still be starting. Try again in a moment.',
         { code: 'network_error' }
       );
     }
@@ -87,9 +88,36 @@ export function normalizeApiError(error) {
   );
 }
 
+async function retryGatewayRead(config) {
+  if (config?.method === 'get' && !config.retriedAfterGatewayError) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    if (!config.signal?.aborted) {
+      return apiClient.request({ ...config, retriedAfterGatewayError: true });
+    }
+  }
+
+  throw new ApiRequestError('WeatherIQ may still be starting. Try again in a moment.', {
+    status: 503,
+    code: 'backend_starting',
+    isCanceled: Boolean(config?.signal?.aborted),
+  });
+}
+
 apiClient.interceptors.response.use(
-  (response) => response,
-  (error) => Promise.reject(normalizeApiError(error))
+  (response) => {
+    // The Render gateway can serve an HTML loading page before the API is ready.
+    if (response.headers['content-type']?.includes('text/html')) {
+      return retryGatewayRead(response.config);
+    }
+    return response;
+  },
+  (error) => {
+    const status = error.response?.status;
+    if ([502, 503, 504].includes(status) && !error.response?.data?.code) {
+      return retryGatewayRead(error.config);
+    }
+    throw normalizeApiError(error);
+  }
 );
 
 export async function fetchHealthStatus({ signal } = {}) {
@@ -172,8 +200,15 @@ export async function downloadRecordsExport(format = 'csv', ids = null) {
     const response = await axios.get(`${API_BASE_URL}/records/export`, {
       params,
       responseType: 'blob',
-      timeout: 45000,
+      timeout: API_TIMEOUT_MS,
     });
+
+    if (response.headers['content-type']?.includes('text/html')) {
+      throw new ApiRequestError('WeatherIQ may still be starting. Try again in a moment.', {
+        status: 503,
+        code: 'backend_starting',
+      });
+    }
 
     const disposition = response.headers['content-disposition'] || '';
     const match = disposition.match(/filename="?([^"]+)"?/i);

@@ -139,7 +139,9 @@ async def create_weather_record(
         db.refresh(record)
     except SQLAlchemyError as exc:
         db.rollback()
-        raise DatabaseOperationError("Failed to save weather record to the database.") from exc
+        raise DatabaseOperationError(
+            "Failed to save weather record to the database.", cause=exc
+        ) from exc
 
     return record
 
@@ -174,6 +176,9 @@ def list_weather_records(
 
     sort_col = _SORT_COLUMNS[sort_by]
     order_expr = asc(sort_col) if sort_order == "asc" else desc(sort_col)
+    if sort_by == "start_date":
+        # Preserve SQLite's archive ordering when the same query runs on PostgreSQL.
+        order_expr = order_expr.nulls_first() if sort_order == "asc" else order_expr.nulls_last()
     stmt = stmt.order_by(order_expr, desc(WeatherRecord.id))
     stmt = stmt.offset((page - 1) * page_size).limit(page_size)
 
@@ -324,7 +329,9 @@ async def update_weather_record(
         db.refresh(record)
     except SQLAlchemyError as exc:
         db.rollback()
-        raise DatabaseOperationError("Failed to update weather record in the database.") from exc
+        raise DatabaseOperationError(
+            "Failed to update weather record in the database.", cause=exc
+        ) from exc
 
     return record
 
@@ -337,4 +344,6 @@ def delete_weather_record(db: Session, record_id: int) -> None:
         db.commit()
     except SQLAlchemyError as exc:
         db.rollback()
-        raise DatabaseOperationError("Failed to delete weather record from the database.") from exc
+        raise DatabaseOperationError(
+            "Failed to delete weather record from the database.", cause=exc
+        ) from exc

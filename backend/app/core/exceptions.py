@@ -4,6 +4,8 @@ from fastapi import FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError, SQLAlchemyError
+from sqlalchemy.exc import TimeoutError as DatabasePoolTimeout
 
 
 class AppError(Exception):
@@ -86,7 +88,19 @@ class DatabaseOperationError(AppError):
     def __init__(
         self,
         message: str = "A database error occurred while processing the weather record.",
+        *,
+        cause: SQLAlchemyError | None = None,
     ) -> None:
+        if isinstance(cause, (OperationalError, InterfaceError, DatabasePoolTimeout)) or (
+            isinstance(cause, DBAPIError) and cause.connection_invalidated
+        ):
+            super().__init__(
+                "The WeatherIQ database is temporarily unavailable. Try again shortly.",
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                code="database_unavailable",
+            )
+            return
+
         super().__init__(
             message,
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -142,6 +156,10 @@ def register_exception_handlers(app: FastAPI) -> None:
             status_code=exc.status_code,
             content={"detail": exc.message, "code": exc.code},
         )
+
+    @app.exception_handler(SQLAlchemyError)
+    async def handle_database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+        return await handle_app_error(request, DatabaseOperationError(cause=exc))
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(
