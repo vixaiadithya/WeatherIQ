@@ -1,0 +1,154 @@
+{
+  "source": "Open-Meteo Historical Weather API (ERA5 Reanalysis)",
+  "endpoint": "https://archive-api.open-meteo.com/v1/archive",
+  "model": "era5",
+  "generated_at_utc": "2026-12-09T21:51:59.319924+00:00",
+  "daily_units": {
+    "time": "iso8601",
+    "temperature_2m_mean": "\u00b0C",
+    "temperature_2m_max": "\u00b0C",
+    "temperature_2m_min": "\u00b0C",
+    "relative_humidity_2m_mean": "%",
+    "pressure_msl_mean": "hPa",
+    "surface_pressure_mean": "hPa",
+    "wind_speed_10m_max": "km/h",
+    "wind_speed_10m_mean": "km/h",
+    "wind_direction_10m_dominant": "\u00b0",
+    "cloud_cover_mean": "%",
+    "precipitation_sum": "mm",
+    "rain_sum": "mm",
+    "weather_code": "wmo code"
+  },
+  "limitations": [
+    "ERA5 reanalysis represents ~0.25-degree gridded spatial averages rather than single-station rain-gauge readings.",
+    "Extreme convective coastal rainfall spikes can be smoothed relative to point gauge measurements.",
+    "Historical archive updates typically lag 2-5 days behind real time."
+  ],
+  "quality_report": {
+    "location_name": "Chennai, India",
+    "requested_latitude": 13.0878,
+    "requested_longitude": 80.2785,
+    "era5_grid_latitude": 13.0,
+    "era5_grid_longitude": 80.25,
+    "elevation_m": 15.0,
+    "timezone": "Asia/Kolkata",
+    "raw_row_count": 4018,
+    "duplicate_rows_removed": 0,
+    "invalid_rows_removed": 0,
+    "cleaned_row_count": 4018,
+    "start_date": "2015-01-01",
+    "end_date": "2025-12-31",
+    "expected_calendar_days": 4018,
+    "missing_calendar_dates": [],
+    "missing_values_by_column": {
+      "date": 0,
+      "temp_mean_c": 0,
+      "temp_max_c": 0,
+      "temp_min_c": 0,
+      "humidity_mean_pct": 0,
+      "pressure_msl_mean_hpa": 0,
+      "surface_pressure_mean_hpa": 0,
+      "wind_speed_max_kmh": 0,
+      "wind_speed_mean_kmh": 0,
+      "wind_direction_deg": 0,
+      "cloud_cover_mean_pct": 0,
+      "precip_sum_mm": 0,
+      "rain_sum_mm": 0,
+      "weather_code": 0
+    },
+    "rainy_days_gt_0mm": 2122,
+    "rainy_days_ge_1mm": 1381,
+    "feature_distributions": {
+      "temp_mean_c": {
+        "mean": 28.463,
+        "std": 2.038,
+        "min": 23.1,
+        "p25": 26.7,
+        "median": 28.7,
+        "p75": 30.1,
+        "max": 33.5
+      },
+      "temp_max_c": {
+        "mean": 31.169,
+        "std": 2.443,
+        "min": 23.7,
+        "p25": 29.0,
+        "median": 31.4,
+        "p75": 33.1,
+        "max": 37.8
+      },
+      "temp_min_c": {
+        "mean": 26.399,
+        "std": 1.984,
+        "min": 19.6,
+        "p25": 25.0,
+        "median": 26.6,
+        "p75": 27.9,
+        "max": 31.4
+      },
+      "humidity_mean_pct": {
+        "mean": 76.806,
+        "std": 6.279,
+        "min": 54.0,
+        "p25": 73.0,
+        "median": 77.0,
+        "p75": 81.0,
+        "max": 94.0
+      },
+      "pressure_msl_mean_hpa": {
+        "mean": 1008.983,
+        "std": 3.74,
+        "min": 998.3,
+        "p25": 1005.9,
+        "median": 1008.8,
+        "p75": 1012.1,
+        "max": 1018.2
+      },
+      "wind_speed_max_kmh": {
+        "mean": 18.15,
+        "std": 4.384,
+        "min": 6.2,
+        "p25": 15.2,
+        "median": 17.9,
+        "p75": 20.7,
+        "max": 65.2
+      },
+      "wind_speed_mean_kmh": {
+        "mean": 12.955,
+        "std": 3.896,
+        "min": 3.6,
+        "p25": 10.2,
+        "median": 12.7,
+        "p75": 15.4,
+        "max": 43.0
+      },
+      "wind_direction_deg": {
+        "mean": 147.295,
+        "std": 79.205,
+        "min": 1.0,
+        "p25": 63.0,
+        "median": 167.0,
+        "p75": 212.0,
+        "max": 360.0
+      },
+      "cloud_cover_mean_pct": {
+        "mean": 62.471,
+        "std": 31.026,
+        "min": 0.0,
+        "p25": 34.0,
+        "median": 66.0,
+        "p75": 94.0,
+        "max": 100.0
+      },
+      "precip_sum_mm": {
+        "mean": 3.142,
+        "std": 9.804,
+        "min": 0.0,
+        "p25": 0.0,
+        "median": 0.1,
+        "p75": 2.2,
+        "max": 208.4
+      }
+    }
+  }
+}

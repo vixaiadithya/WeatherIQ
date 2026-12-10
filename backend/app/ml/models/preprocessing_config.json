@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0.0",
+  "location_name": "Chennai, India",
+  "latitude": 13.0878,
+  "longitude": 80.2785,
+  "feature_columns": [
+    "temp_mean_c",
+    "temp_max_c",
+    "temp_min_c",
+    "temp_range_c",
+    "humidity_mean_pct",
+    "pressure_msl_mean_hpa",
+    "wind_speed_max_kmh",
+    "wind_speed_mean_kmh",
+    "wind_dir_sin",
+    "wind_dir_cos",
+    "cloud_cover_mean_pct",
+    "precip_sum_mm",
+    "temp_mean_lag1",
+    "temp_mean_lag3",
+    "temp_mean_lag7",
+    "temp_max_lag1",
+    "temp_min_lag1",
+    "humidity_lag1",
+    "pressure_lag1",
+    "pressure_change_1d",
+    "cloud_cover_lag1",
+    "precip_lag1",
+    "temp_mean_roll7",
+    "temp_std_roll7",
+    "humidity_roll7",
+    "pressure_roll7",
+    "precip_sum_roll7",
+    "precip_sum_roll14",
+    "target_month",
+    "target_day_of_year",
+    "target_month_sin",
+    "target_month_cos",
+    "target_doy_sin",
+    "target_doy_cos"
+  ],
+  "feature_count": 34,
+  "targets": {
+    "temperature": "target_next_day_temp_mean_c",
+    "rainfall_mm": "target_next_day_precip_mm",
+    "rain_occurrence_ge_1mm": "target_next_day_rain_occurred"
+  },
+  "chronological_splits": {
+    "train": {
+      "start": "2015-01-14",
+      "end": "2022-12-31",
+      "rows": 2909
+    },
+    "validation": {
+      "start": "2023-01-01",
+      "end": "2023-12-31",
+      "rows": 365
+    },
+    "test": {
+      "start": "2024-01-01",
+      "end": "2025-12-30",
+      "rows": 730
+    }
+  },
+  "classification_thresholds": {
+    "rain_clf_rf": 0.325,
+    "rain_clf_xgb": 0.275
+  }
+}

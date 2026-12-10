@@ -1,0 +1,27 @@
+# Environment files and local secrets (never copy into Docker image)
+.env
+.env.*
+!.env.example
+
+# Local SQLite databases & caches
+*.db
+*.sqlite
+*.sqlite3
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+
+# Tests, training-only evaluation plots, and dev docs
+tests/
+app/ml/reports/
+requirements-ml.txt
+HF_SPACE_README.md
+
+# Git & editor files
+.git/
+.gitignore
+.vscode/
+.idea/

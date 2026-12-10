@@ -1,0 +1,7 @@
+# CPU-only ML runtime inference dependencies (no pandas, no matplotlib, no CUDA)
+# Note: xgboost + scipy + scikit-learn + numpy exceed Vercel's 250 MB serverless limit;
+# install this file in Docker / Render / container runtimes where live .joblib inference runs.
+numpy>=2.0.0,<3.0.0
+scikit-learn>=1.5.0,<2.0.0
+xgboost>=2.1.0,<3.0.0
+joblib>=1.4.0,<2.0.0

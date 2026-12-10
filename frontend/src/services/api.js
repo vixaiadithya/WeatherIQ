@@ -243,3 +243,31 @@ export async function downloadRecordsExport(format = 'csv', ids = null) {
     throw normalizeApiError(error);
   }
 }
+
+export async function fetchMlStatus({ signal } = {}) {
+  const { data } = await apiClient.get('/ml/status', { signal });
+  return data;
+}
+
+export async function fetchMlModels({ signal } = {}) {
+  const { data } = await apiClient.get('/ml/models', { signal });
+  return data;
+}
+
+export async function fetchMlMetrics(seriesDays = 180, { signal } = {}) {
+  const { data } = await apiClient.get('/ml/metrics', {
+    params: { series_days: seriesDays },
+    signal,
+  });
+  return data;
+}
+
+export async function predictMlTemperature(payload, { signal } = {}) {
+  const { data } = await apiClient.post('/ml/predict/temperature', payload, { signal });
+  return data;
+}
+
+export async function predictMlRainfall(payload, { signal } = {}) {
+  const { data } = await apiClient.post('/ml/predict/rainfall', payload, { signal });
+  return data;
+}

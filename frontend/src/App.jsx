@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Archive,
   Bookmark,
+  BrainCircuit,
   CloudSun,
   Info,
   LayoutDashboard,
@@ -14,6 +15,7 @@ import { usePersistentState } from './hooks/usePersistentState';
 import { useWeatherData } from './hooks/useWeatherData';
 import AboutPage from './pages/AboutPage';
 import HistoricalPage from './pages/HistoricalPage';
+import MlPredictionsPage from './pages/MlPredictionsPage';
 import OverviewPage from './pages/OverviewPage';
 import SavedRecordsPage from './pages/SavedRecordsPage';
 import { listWeatherRecords } from './services/api';
@@ -21,6 +23,7 @@ import { listWeatherRecords } from './services/api';
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', shortLabel: 'Overview', icon: LayoutDashboard },
   { id: 'historical', label: 'Historical Weather', shortLabel: 'Historical', icon: Archive },
+  { id: 'ml', label: 'ML Predictions', shortLabel: 'ML', icon: BrainCircuit },
   { id: 'saved', label: 'Saved Records', shortLabel: 'Saved', icon: Bookmark },
   { id: 'about', label: 'About', shortLabel: 'About', icon: Info },
 ];
@@ -159,7 +162,7 @@ export default function App() {
             {/* Horizontal Navigation (Row 2 on phones, centered on tablet/desktop) */}
             <nav
               aria-label="Primary navigation"
-              className="order-3 grid w-full grid-cols-4 gap-1 rounded-2xl border border-slate-200/80 bg-slate-100/90 p-1 md:order-2 md:flex md:w-auto md:rounded-full dark:border-white/[0.07] dark:bg-[#12161f]"
+              className="order-3 grid w-full grid-cols-5 gap-1 rounded-2xl border border-slate-200/80 bg-slate-100/90 p-1 md:order-2 md:flex md:w-auto md:rounded-full dark:border-white/[0.07] dark:bg-[#12161f]"
             >
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
@@ -170,7 +173,7 @@ export default function App() {
                     type="button"
                     onClick={() => setActiveTab(item.id)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`inline-flex min-h-[42px] md:min-h-[34px] items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-medium transition-colors duration-150 sm:px-3.5 sm:text-xs md:rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 ${
+                    className={`inline-flex min-h-[44px] md:min-h-[34px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl px-1 py-1.5 text-[10px] leading-tight font-medium transition-colors duration-150 sm:px-3.5 sm:text-xs md:rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 ${
                       isActive
                         ? 'bg-sky-600 text-white shadow-sm dark:bg-cyan-500/20 dark:text-cyan-300 dark:ring-1 dark:ring-cyan-400/35'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
@@ -182,11 +185,11 @@ export default function App() {
                       }`}
                       aria-hidden="true"
                     />
-                    <span className="truncate sm:hidden">{item.shortLabel}</span>
+                    <span className="max-w-full truncate sm:hidden">{item.shortLabel}</span>
                     <span className="hidden truncate sm:inline">{item.label}</span>
                     {item.id === 'saved' && savedRecords.length > 0 && (
                       <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums leading-none ${
+                        className={`hidden sm:inline-block rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums leading-none ${
                           isActive
                             ? 'bg-white/20 text-white dark:bg-cyan-400/20 dark:text-cyan-200'
                             : 'bg-slate-200/80 text-slate-600 dark:bg-white/10 dark:text-slate-300'
@@ -226,6 +229,10 @@ export default function App() {
               onRecordSaved={handleRecordsChanged}
               onNotify={notify}
             />
+          )}
+
+          {activeTab === 'ml' && (
+            <MlPredictionsPage tempUnit={tempUnit} theme={theme} />
           )}
 
           {activeTab === 'saved' && (

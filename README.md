@@ -252,6 +252,59 @@ The frontend waits up to 75 seconds for an API request and retries a GET once if
 - `PATCH /api/v1/records/{record_id}` — Partially updates fields, validates merged state, refreshes Open-Meteo data if location/dates change, and preserves existing record on upstream failure.
 - `DELETE /api/v1/records/{record_id}` — Permanently deletes a saved record.
 
+### Machine Learning Predictions (`/api/v1/ml`)
+- `GET /api/v1/ml/status` — Returns cached model readiness, CPU-only metadata, supported domain (`Chennai, India` within `60 km`), and disclaimer.
+- `GET /api/v1/ml/models` — Lists trained Random Forest and XGBoost models, tuned hyperparameters, `34` causal feature columns, and limitations.
+- `GET /api/v1/ml/metrics?series_days=180` — Returns 2023 validation tuning scores, 2024–2025 chronological holdout metrics, feature importances, and actual-vs-predicted comparison series.
+- `POST /api/v1/ml/predict/temperature` — Generates next-day mean temperature predictions (`XGBoost` primary + `Random Forest` comparison + persistence baseline) from either live Open-Meteo Forecast/Recent 16-day inputs (`live_recent_window`) or verified 2015–2025 ERA5 backtest inputs (`era5_historical`). Rejects non-Chennai locations with HTTP `422 unsupported_ml_location`.
+- `POST /api/v1/ml/predict/rainfall` — Generates next-day rain occurrence probability (`>= 1.0 mm`, `XGBoost Classifier` primary + `Random Forest Classifier` comparison) and experimental millimeter regression (`Random Forest` + `XGBoost`) with explicit uncertainty warnings.
+
+---
+
+## Machine Learning Architecture & Training (CPU-Only)
+
+- **Dataset Source:** Open-Meteo Historical Weather API (`models=era5`), collected reproducibly for **Chennai, India** (`13.0878, 80.2785` -> ERA5 `13.0, 80.25` grid) from `2015-01-01` to `2025-12-31` (`4,018` daily observations, `0` missing values, `0` duplicates).
+- **Features Used (`34` strictly causal features):** Day-`t` temperature/humidity/pressure/wind/cloud/precipitation observations, past lags (`t-1`, `t-3`, `t-7`), causal `7d`/`14d` rolling windows, circular wind encodings, and deterministic `t+1` calendar harmonics (`sin`/`cos` of month and day-of-year).
+- **Chronological Splits (Zero Leakage):** Train `2015-01-14..2022-12-31` (`2,909` days), Validation `2023-01-01..2023-12-31` (`365` days), Untouched Holdout Test `2024-01-01..2025-12-30` (`730` days).
+- **Hardware Requirements:** Runs 100% on **CPU** (`xgboost` `tree_method="hist"`, `device="cpu"`, `random_state=42`). No NVIDIA GPU or CUDA required.
+
+### Holdout Evaluation Comparison (`2024–2025`, `n = 730` Days)
+
+| Task | Model / Baseline | Metrics |
+|---|---|---|
+| **Next-Day Mean Temp (°C)** | **XGBoost Regressor (Primary)** | **MAE `0.3921°C` · RMSE `0.5116°C` · R² `0.9298`** |
+| Next-Day Mean Temp (°C) | Random Forest Regressor | MAE `0.4046°C` · RMSE `0.5257°C` · R² `0.9259` |
+| Next-Day Mean Temp (°C) | Persistence Baseline | MAE `0.4178°C` · RMSE `0.5628°C` · R² `0.9150` |
+| **Rain Occurrence (`>= 1.0 mm`)** | **XGBoost Classifier (Primary)** | **Precision `0.6327` · Recall `0.8806` · F1 `0.7363` · ROC-AUC `0.8712`** |
+| Rain Occurrence (`>= 1.0 mm`) | Random Forest Classifier | Precision `0.6240` · Recall `0.8545` · F1 `0.7213` · ROC-AUC `0.8656` |
+| Rain Occurrence (`>= 1.0 mm`) | Persistence Baseline | Precision `0.7004` · Recall `0.6978` · F1 `0.6991` · ROC-AUC `0.7623` |
+| Rainfall Amount (`mm`, Exp.) | Random Forest / XGBoost | RF RMSE `6.7931 mm` (`R² 0.3979`) · XGB RMSE `6.9105 mm` (`R² 0.3769`) vs Persistence `9.5949 mm` (`R² -0.2012`) |
+
+### Reproducible Local ML Commands
+
+```bash
+cd backend
+.\.venv\Scripts\pip install -r requirements.txt -r requirements-ml.txt
+
+# 1. Collect & inspect 2015–2025 Chennai ERA5 dataset
+.\.venv\Scripts\python -m app.ml.data_loader
+
+# 2. Train CPU models, run 2024–2025 holdout evaluation, and generate charts
+.\.venv\Scripts\python -m app.ml.train
+```
+
+### Dependency & Deployment Sizing Notes
+
+- **Core API (`backend/requirements.txt`, ~28 MB):** Kept separate from heavy ML libraries so core WeatherIQ deployments on size-constrained serverless hosts stay well under limits.
+- **ML Inference Runtime (`backend/requirements-ml-inference.txt`, ~413 MB unzipped across `xgboost`, `scipy`, `pandas`, `scikit-learn`, `numpy`, `joblib`):** Exceeds Vercel Python Serverless's `250 MB` unzipped bundle limit. Deploy live `.joblib` inference on a container/VM host (e.g., **Render** with `pip install -r requirements.txt -r requirements-ml-inference.txt`) or run locally. If deployed on Vercel Serverless without `requirements-ml-inference.txt`, `/api/v1/ml/status`, `/models`, and `/metrics` still work from the `~333 KB` JSON artifacts, while `/predict/*` returns HTTP `503`.
+- **Training/Plotting (`backend/requirements-ml.txt`):** Adds `matplotlib` strictly for offline evaluation chart generation.
+
+### ML Limitations
+
+- Predictions are calibrated **only for Chennai, India (`13.0878, 80.2785`)**; non-Chennai requests return HTTP `422 unsupported_ml_location`.
+- Live next-day inference uses Open-Meteo's Forecast/Recent 16-day window (distinct from historical ERA5 reanalysis) and is an **experimental ML estimate — not an official weather forecast**.
+- Daily tropical rainfall amount regression carries high variance (`RMSE ≈ 6.8 mm`) on extreme convective monsoon spikes; rain occurrence probability (`ROC-AUC = 0.8712`) is substantially more reliable.
+
 ---
 
 ## Database Schema (`weather_records`)
@@ -277,9 +330,9 @@ The frontend waits up to 75 seconds for an API request and retries a GET once if
 ## Testing Instructions
 
 ```bash
-# Backend unit & integration tests (34 tests)
+# Backend unit & integration tests (using local SQLite override to keep remote Supabase untouched)
 cd backend
-./.venv/Scripts/python -m pytest -v   # macOS/Linux: ./.venv/bin/python -m pytest -v
+$env:DATABASE_URL="sqlite:///./weatheriq.db"; .\.venv\Scripts\python.exe -m pytest -v   # macOS/Linux: DATABASE_URL="sqlite:///./weatheriq.db" ./.venv/bin/python -m pytest -v
 
 # Frontend lint & production build
 cd ../frontend
