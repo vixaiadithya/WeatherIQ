@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: weatheriq-ml-api
+    runtime: docker
+    plan: free
+    region: singapore
+    repo: https://github.com/vixaiadithya/WeatherIQ
+    branch: feature/weather-ml-engine
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PORT
+        value: "7860"
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: API_V1_PREFIX
+        value: /api/v1
+      - key: BACKEND_CORS_ORIGINS
+        value: https://weatheriq.vercel.app
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: MKL_NUM_THREADS
+        value: "1"
+      - key: NUMEXPR_NUM_THREADS
+        value: "1"
+      - key: XGBOOST_NUM_THREADS
+        value: "1"
+      - key: LOKY_MAX_CPU_COUNT
+        value: "1"
+      - key: MALLOC_ARENA_MAX
+        value: "2"

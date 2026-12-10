@@ -19,6 +19,9 @@ export function normalizeApiBaseUrl(rawUrl) {
 }
 
 const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
+const ML_API_BASE_URL = import.meta.env.VITE_ML_API_BASE_URL?.trim()
+  ? normalizeApiBaseUrl(import.meta.env.VITE_ML_API_BASE_URL)
+  : API_BASE_URL;
 const API_TIMEOUT_MS = 75000;
 
 export const apiClient = axios.create({
@@ -28,6 +31,17 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+export const mlApiClient =
+  ML_API_BASE_URL === API_BASE_URL
+    ? apiClient
+    : axios.create({
+        baseURL: ML_API_BASE_URL,
+        timeout: API_TIMEOUT_MS,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
 
 export class ApiRequestError extends Error {
   constructor(message, { status = null, code = null, isCanceled = false } = {}) {
@@ -88,11 +102,11 @@ export function normalizeApiError(error) {
   );
 }
 
-async function retryGatewayRead(config) {
+async function retryGatewayRead(client, config) {
   if (config?.method === 'get' && !config.retriedAfterGatewayError) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     if (!config.signal?.aborted) {
-      return apiClient.request({ ...config, retriedAfterGatewayError: true });
+      return client.request({ ...config, retriedAfterGatewayError: true });
     }
   }
 
@@ -103,22 +117,29 @@ async function retryGatewayRead(config) {
   });
 }
 
-apiClient.interceptors.response.use(
-  (response) => {
-    // The Render gateway can serve an HTML loading page before the API is ready.
-    if (response.headers['content-type']?.includes('text/html')) {
-      return retryGatewayRead(response.config);
+function attachGatewayInterceptors(client) {
+  client.interceptors.response.use(
+    (response) => {
+      // The Render gateway can serve an HTML loading page before the API is ready.
+      if (response.headers['content-type']?.includes('text/html')) {
+        return retryGatewayRead(client, response.config);
+      }
+      return response;
+    },
+    (error) => {
+      const status = error.response?.status;
+      if ([502, 503, 504].includes(status) && !error.response?.data?.code) {
+        return retryGatewayRead(client, error.config);
+      }
+      throw normalizeApiError(error);
     }
-    return response;
-  },
-  (error) => {
-    const status = error.response?.status;
-    if ([502, 503, 504].includes(status) && !error.response?.data?.code) {
-      return retryGatewayRead(error.config);
-    }
-    throw normalizeApiError(error);
-  }
-);
+  );
+}
+
+attachGatewayInterceptors(apiClient);
+if (mlApiClient !== apiClient) {
+  attachGatewayInterceptors(mlApiClient);
+}
 
 export async function fetchHealthStatus({ signal } = {}) {
   const { data } = await apiClient.get('/health', { signal });
@@ -245,17 +266,17 @@ export async function downloadRecordsExport(format = 'csv', ids = null) {
 }
 
 export async function fetchMlStatus({ signal } = {}) {
-  const { data } = await apiClient.get('/ml/status', { signal });
+  const { data } = await mlApiClient.get('/ml/status', { signal });
   return data;
 }
 
 export async function fetchMlModels({ signal } = {}) {
-  const { data } = await apiClient.get('/ml/models', { signal });
+  const { data } = await mlApiClient.get('/ml/models', { signal });
   return data;
 }
 
 export async function fetchMlMetrics(seriesDays = 180, { signal } = {}) {
-  const { data } = await apiClient.get('/ml/metrics', {
+  const { data } = await mlApiClient.get('/ml/metrics', {
     params: { series_days: seriesDays },
     signal,
   });
@@ -263,11 +284,11 @@ export async function fetchMlMetrics(seriesDays = 180, { signal } = {}) {
 }
 
 export async function predictMlTemperature(payload, { signal } = {}) {
-  const { data } = await apiClient.post('/ml/predict/temperature', payload, { signal });
+  const { data } = await mlApiClient.post('/ml/predict/temperature', payload, { signal });
   return data;
 }
 
 export async function predictMlRainfall(payload, { signal } = {}) {
-  const { data } = await apiClient.post('/ml/predict/rainfall', payload, { signal });
+  const { data } = await mlApiClient.post('/ml/predict/rainfall', payload, { signal });
   return data;
 }

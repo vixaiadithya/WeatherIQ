@@ -199,7 +199,8 @@ Copy the `.env.example` templates into `.env` files (`.env` files are excluded f
   - `HTTP_TIMEOUT_SECONDS`, `HTTP_MAX_RETRIES`, `HTTP_RETRY_BACKOFF_SECONDS`
 - **`frontend/.env`** (from `frontend/.env.example`):
   - `VITE_BACKEND_URL` (default: `http://127.0.0.1:8000`, Vite dev proxy only)
-  - `VITE_API_BASE_URL` (default: `/api/v1` in dev; `https://<render-service>.onrender.com/api/v1` in production)
+  - `VITE_API_BASE_URL` (default: `/api/v1` in dev; `https://weatheriq-47kh.vercel.app/api/v1` for core weather/records)
+  - `VITE_ML_API_BASE_URL` *(optional)* — dedicated ML inference base URL (e.g., `https://weatheriq-ml-api.onrender.com/api/v1` on Render or HF Spaces; defaults to `VITE_API_BASE_URL` locally)
 
 ---
 
@@ -295,9 +296,9 @@ cd backend
 
 ### Dependency & Deployment Sizing Notes
 
-- **Core API (`backend/requirements.txt`, ~28 MB):** Kept separate from heavy ML libraries so core WeatherIQ deployments on size-constrained serverless hosts stay well under limits.
-- **ML Inference Runtime (`backend/requirements-ml-inference.txt`, ~413 MB unzipped across `xgboost`, `scipy`, `pandas`, `scikit-learn`, `numpy`, `joblib`):** Exceeds Vercel Python Serverless's `250 MB` unzipped bundle limit. Deploy live `.joblib` inference on a container/VM host (e.g., **Render** with `pip install -r requirements.txt -r requirements-ml-inference.txt`) or run locally. If deployed on Vercel Serverless without `requirements-ml-inference.txt`, `/api/v1/ml/status`, `/models`, and `/metrics` still work from the `~333 KB` JSON artifacts, while `/predict/*` returns HTTP `503`.
-- **Training/Plotting (`backend/requirements-ml.txt`):** Adds `matplotlib` strictly for offline evaluation chart generation.
+- **Core API (`backend/requirements.txt`, ~27.3 MB):** Kept separate from heavy ML libraries so core WeatherIQ deployments on size-constrained serverless hosts stay well under limits.
+- **ML Inference Runtime (`backend/requirements-ml-inference.txt`, ~353 MB unzipped across `xgboost`, `scipy`, `scikit-learn`, `numpy`, `joblib` — `pandas` excluded):** Exceeds Vercel Python Serverless's `250 MB` unzipped bundle limit. Deploy the standalone `app.ml_main:app` Docker image (`backend/Dockerfile` / `render.yaml`) on **Render Free** (or Hugging Face Spaces) while keeping existing Vercel core backend & Supabase `weather_records` untouched.
+- **Training/Plotting (`backend/requirements-ml.txt`):** Adds `pandas` and `matplotlib` strictly for offline dataset prep and evaluation chart generation.
 
 ### ML Limitations
 
