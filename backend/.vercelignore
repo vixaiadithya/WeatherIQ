@@ -1,0 +1,26 @@
+# Local virtual environments, secrets, databases, and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Non-inference modules, tests, training-only scripts, and offline plots
+tests/
+app/ml/reports/
+app/db/
+app/models/
+app/api/
+app/services/
+app/main.py
+requirements-ml.txt
+Dockerfile
+.dockerignore
+HF_SPACE_README.md

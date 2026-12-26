@@ -4,8 +4,13 @@ from fastapi import FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError, SQLAlchemyError
-from sqlalchemy.exc import TimeoutError as DatabasePoolTimeout
+from typing import Any
+
+try:
+    from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError, SQLAlchemyError
+    from sqlalchemy.exc import TimeoutError as DatabasePoolTimeout
+except ImportError:  # Standalone ML inference runtime intentionally omits SQLAlchemy.
+    DBAPIError = InterfaceError = OperationalError = SQLAlchemyError = DatabasePoolTimeout = None  # type: ignore[assignment,misc]
 
 
 class AppError(Exception):
@@ -89,10 +94,11 @@ class DatabaseOperationError(AppError):
         self,
         message: str = "A database error occurred while processing the weather record.",
         *,
-        cause: SQLAlchemyError | None = None,
+        cause: Any = None,
     ) -> None:
-        if isinstance(cause, (OperationalError, InterfaceError, DatabasePoolTimeout)) or (
-            isinstance(cause, DBAPIError) and cause.connection_invalidated
+        if SQLAlchemyError is not None and (
+            isinstance(cause, (OperationalError, InterfaceError, DatabasePoolTimeout))
+            or (isinstance(cause, DBAPIError) and cause.connection_invalidated)
         ):
             super().__init__(
                 "The WeatherIQ database is temporarily unavailable. Try again shortly.",
@@ -157,9 +163,11 @@ def register_exception_handlers(app: FastAPI) -> None:
             content={"detail": exc.message, "code": exc.code},
         )
 
-    @app.exception_handler(SQLAlchemyError)
-    async def handle_database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:
-        return await handle_app_error(request, DatabaseOperationError(cause=exc))
+    if SQLAlchemyError is not None:
+
+        @app.exception_handler(SQLAlchemyError)
+        async def handle_database_error(request: Request, exc: Any) -> JSONResponse:
+            return await handle_app_error(request, DatabaseOperationError(cause=exc))
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(

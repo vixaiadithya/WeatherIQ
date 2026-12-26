@@ -1,0 +1,20 @@
+[project]
+name = "weatheriq-ml-api-preview"
+version = "0.1.0"
+description = "Standalone CPU-only ML inference API for WeatherIQ (Vercel Preview)."
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.115.0,<1.0.0",
+    "pydantic>=2.9.0,<3.0.0",
+    "pydantic-settings>=2.6.0,<3.0.0",
+    "httpx>=0.27.0,<1.0.0",
+    "python-dotenv>=1.0.1,<2.0.0",
+    "numpy>=2.0.0,<3.0.0",
+    "pandas>=2.2.0,<3.0.0",
+    "scikit-learn>=1.10.0,<2.0.0",
+    "xgboost-cpu>=3.0.0,<4.0.0",
+    "joblib>=1.4.0,<2.0.0",
+]
+
+[tool.vercel]
+entrypoint = "app.ml_main:app"
